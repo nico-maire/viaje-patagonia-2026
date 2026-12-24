@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+
+# Empaquetados del propio proyecto, generados para compartirlo
+*.zip

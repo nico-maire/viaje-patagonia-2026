@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
+<title>Patagonia, 24 al 30 de diciembre</title>
+<meta name="description" content="Mapa del viaje a Bariloche y la Ruta de los 7 Lagos: cada parada, sus horarios y la navegación en Google Maps.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fbfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102227" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Patagonia">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="mapa" role="application" aria-label="Mapa del viaje"></div>
+
+<!-- Barra superior: buscador y conmutadores -->
+<div class="superior">
+  <div class="buscador">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input id="q" type="search" placeholder="Buscar un sitio" autocomplete="off"
+           enterkeyhint="search" aria-label="Buscar un punto por nombre" aria-controls="sugerencias">
+    <button class="limpiar oculto" id="q-limpiar" aria-label="Limpiar la búsqueda">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+  </div>
+  <button class="icono-btn" id="b-base" aria-pressed="false" aria-label="Cambiar a vista satélite" title="Mapa o satélite">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 12h20M12 2a15 15 0 0 1 0 20A15 15 0 0 1 12 2Z"></path><circle cx="12" cy="12" r="10"></circle>
+    </svg>
+  </button>
+  <button class="icono-btn" id="b-tema" aria-label="Cambiar entre claro y oscuro" title="Claro u oscuro">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"></path>
+    </svg>
+  </button>
+</div>
+
+<div class="sugerencias oculto" id="sugerencias" role="listbox" aria-label="Resultados de la búsqueda"></div>
+
+<!-- Botones flotantes -->
+<div class="flotantes" id="flotantes">
+  <button class="icono-btn" id="b-donde" aria-pressed="false" aria-label="Seguir mi posición" title="Seguir mi posición">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.2"></circle><circle cx="12" cy="12" r="8"></circle>
+      <path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5"></path>
+    </svg>
+  </button>
+  <button class="icono-btn" id="b-anadir" aria-label="Añadir un punto propio" title="Añadir un punto">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 5v14M5 12h14"></path>
+    </svg>
+  </button>
+</div>
+
+<div class="destinos" id="destinos" role="group" aria-label="Saltar a un destino"></div>
+
+<!-- Hoja inferior -->
+<section class="hoja" id="hoja" aria-label="Panel del viaje">
+  <div class="asa" id="asa" role="button" tabindex="0" aria-label="Desplegar o plegar el panel" aria-expanded="false"></div>
+
+  <div class="tira" id="tira" role="group" aria-label="Filtrar por día"></div>
+
+  <div class="pestanas" role="tablist" aria-label="Secciones">
+    <button class="pestana" role="tab" id="t-plan"    aria-selected="true"  aria-controls="p-plan">Plan</button>
+    <button class="pestana" role="tab" id="t-casas"   aria-selected="false" aria-controls="p-casas">Dormir</button>
+    <button class="pestana" role="tab" id="t-comer"   aria-selected="false" aria-controls="p-comer">Comer</button>
+    <button class="pestana" role="tab" id="t-ajustes" aria-selected="false" aria-controls="p-ajustes">Ajustes</button>
+  </div>
+
+  <div class="cuerpo" id="cuerpo">
+
+    <!-- Plan -->
+    <div id="p-plan" role="tabpanel" aria-labelledby="t-plan"></div>
+
+    <!-- Dormir -->
+    <div id="p-casas" role="tabpanel" aria-labelledby="t-casas" hidden></div>
+
+    <!-- Comer -->
+    <div id="p-comer" role="tabpanel" aria-labelledby="t-comer" hidden></div>
+
+    <!-- Ajustes -->
+    <div id="p-ajustes" role="tabpanel" aria-labelledby="t-ajustes" hidden>
+      <div class="bloque">
+        <h2 class="titulo">Mapa sin señal</h2>
+        <p class="nota" id="d-texto">En la Ruta de los 7 Lagos casi no hay señal. Descargá el mapa con wifi antes de salir.</p>
+        <div class="progreso oculto" id="d-barra"><i></i></div>
+        <button class="boton primario ancho" id="d-bajar" style="margin-top:10px">Descargar el mapa de la ruta</button>
+        <p class="nota" style="margin-top:10px"><b>Google Maps necesita su propia descarga.</b> En la app: tu foto, Mapas sin conexión, Seleccionar tu propio mapa. Encuadrá desde Bariloche hasta Junín de los Andes.</p>
+      </div>
+      <div class="bloque">
+        <h2 class="titulo">Qué se ve en el mapa</h2>
+        <div class="chips" id="cats"></div>
+        <label class="fila" style="margin-top:10px"><span>Línea de la ruta</span><input type="checkbox" class="interruptor" id="c-ruta" checked></label>
+      </div>
+      <div class="bloque">
+        <h2 class="titulo">Mis puntos</h2>
+        <div class="lista" id="mios-lista"></div>
+        <button class="boton ancho" id="b-anadir-2" style="margin-top:10px">Añadir un punto</button>
+      </div>
+      <p class="nota" style="margin-top:22px">Mapa: OpenFreeMap, OpenMapTiles y OpenStreetMap. Trazados: OSRM. Satélite: Esri. Precios y horarios consultados en diciembre de 2026.</p>
+    </div>
+
+    <!-- Alta de un punto propio o de un alojamiento -->
+    <div id="p-anadir" role="tabpanel" hidden>
+      <div class="ficha-cab">
+        <h3 id="a-titulo">Añadir un punto</h3>
+        <button class="icono-btn" id="a-cerrar" aria-label="Cancelar" style="box-shadow:none">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <label class="etq" for="a-que" style="margin-top:0">Qué es</label>
+      <select class="campo" id="a-que"></select>
+      <label class="etq" for="a-pegado">Coordenadas o enlace largo de Google Maps</label>
+      <textarea class="campo" id="a-pegado" rows="2" placeholder="-41.1335, -71.3103"></textarea>
+      <button class="boton ancho" id="a-aqui" style="margin-top:8px">Usar donde estoy ahora</button>
+      <p class="nota" style="margin-top:10px">En Google Maps, mantené el dedo sobre el sitio: las coordenadas aparecen arriba, en el buscador. Copialas y pegalas acá. También podés mantener el dedo sobre este mapa.</p>
+      <div id="a-resultado" style="margin-top:10px" role="status"></div>
+      <div id="a-caja-nombre">
+        <label class="etq" for="a-nombre">Nombre</label>
+        <input class="campo" id="a-nombre" type="text" placeholder="Restaurante, playa…" maxlength="60">
+      </div>
+      <button class="boton primario ancho" id="a-guardar" style="margin-top:14px" disabled>Guardar</button>
+    </div>
+
+    <!-- Ficha de punto o de zona -->
+    <div id="p-ficha" class="ficha" role="tabpanel" hidden></div>
+
+  </div>
+</section>
+
+<div class="brindis" id="brindis" role="status" aria-live="polite"></div>
+
+<noscript>
+  <p style="padding:20px;font-size:15px">Esta app necesita JavaScript para dibujar el mapa.</p>
+</noscript>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

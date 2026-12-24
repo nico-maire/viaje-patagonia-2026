@@ -1,0 +1,11 @@
+{
+  "name": "viaje-patagonia-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mapa del viaje a Patagonia, diciembre de 2026. App estatica movil primero con MapLibre.",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/servidor.mjs",
+    "datos": "node scripts/datos.mjs"
+  }
+}

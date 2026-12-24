@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Viaje a Patagonia">
+  <rect width="512" height="512" fill="#125e8a"/>
+  <path d="M0 372 150 176l84 104 70-88 208 180Z" fill="#fbfcfb"/>
+  <path d="M0 372 90 254l60 48 50-26 64 50 60-40 188 86v140H0Z" fill="#2f7a5a"/>
+  <path d="M0 400c64-22 110 14 176 0s110-26 176-6 104 16 160-6v124H0Z" fill="#6dbbe6"/>
+</svg>
