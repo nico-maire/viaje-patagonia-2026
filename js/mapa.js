@@ -46,7 +46,11 @@ export class Mapa {
     const m = this.mapa;
     // El estilo oscuro trae los lagos casi negros: acá son lo que más orienta
     if (this.base === 'mapa' && !this.sinRed && esOscuro()) for (const l of m.getStyle().layers) {
-      if (l['source-layer'] === 'water' && l.type === 'fill') m.setPaintProperty(l.id, 'fill-color', '#1f5570');
+      const pon = (k, v) => { try { m.setPaintProperty(l.id, k, v); } catch {} };
+      if (l.type === 'background') pon('background-color', '#1b2826');
+      else if (l['source-layer'] === 'water' && l.type === 'fill') pon('fill-color', '#1f5570');
+      else if (l['source-layer'] === 'transportation' && l.type === 'line') pon('line-color', /casing/.test(l.id) ? '#22302e' : '#52635f');
+      else if (l.type === 'symbol') { pon('text-color', '#c3d0cd'); pon('text-halo-color', '#14201e'); }
     }
     if (!m.getSource('ruta')) {
       m.addSource('ruta', { type: 'geojson', data: vacia() });

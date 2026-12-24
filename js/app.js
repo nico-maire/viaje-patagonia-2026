@@ -145,7 +145,7 @@ function enlaza(cont) {
 function lineaClima(d) {
   const w = W.delDia(d.city, d.n);
   if (!w) return '';
-  return `<p class="clima">${w.cielo}, ${w.min}° a ${w.max}°${w.lluvia >= 20 ? `, lluvia ${w.lluvia} %` : ''}${w.rafaga >= 45 ? `, ráfagas de ${w.rafaga} km/h` : ''}. Anochece a las ${w.ocaso}</p>`;
+  return `<p class="clima">${w.cielo}, ${w.min}° a ${w.max}°${w.lluvia >= 20 ? `, lluvia ${w.lluvia} %` : ''}${w.rafaga >= 45 ? `, ráfagas de hasta ${w.rafaga} km/h` : ''}. Anochece a las ${w.ocaso}</p>`;
 }
 
 function pintaPlan() {
@@ -167,6 +167,7 @@ function pintaPlan() {
     const t = i ? `<div class="tramo">${f.viaje.min < 1 ? 'Al lado' : f.viaje.pie ? `${dura(f.viaje.min)} a pie, aprox.` : `${dura(f.viaje.min)} en auto · ${km(f.viaje.m)}${f.viaje.vivo ? ' desde donde estás' : ''}`}${f.espera >= 5 ? `. Sobran ${dura(f.espera)}` : ''}</div>` : '';
     const w = f.p.cielo && W.aLaHora(f.c, n, f.ini);
     if (w && w.nubes >= 85) f.avisos.push({ txt: `Se espera muy nublado a esa hora (${w.nubes} %)` });
+    else if (w && w.lluvia >= 50) f.avisos.push({ txt: `Lluvia probable a esa hora (${w.lluvia} %)` });
     if (ed) return t + filaEdita(f);
     const meta = f.salida ? 'Salida' : [f.k === 'casa' ? '' : dura(f.dur), f.fija ? `hora fija ${f.fija}` : '', f.pr].filter(Boolean).map(esc).join(' · ') || (f.aprox ? 'Ubicación aproximada' : 'Llegada');
     return `${t}<div class="fila-punto">${fila(f, meta, sig?.uid === f.uid && n === hoy() ? ' sig' : '', aHora(f.ini))}${f.salida ? '' : `<button class="check" data-hecho="${esc(f.uid)}" aria-pressed="${f.hecho}" aria-label="Marcar ${esc(f.n)} como hecho"><i>✓</i></button>`}</div>`;
@@ -660,7 +661,7 @@ async function baja() {
   const b = $('#d-bajar'), barra = $('#d-barra'), txt = $('#d-texto');
   b.disabled = true; barra.classList.remove('oculto');
   try {
-    const r = await descargaMapa(D, P.lineas(), Object.values(casas.datos).map((c) => c.ll), (h, t) => { barra.firstElementChild.style.width = `${h / t * 100}%`; txt.textContent = `Descargando: ${Math.round(h / t * 100)} %. Dejá la app abierta.`; });
+    const r = await descargaMapa(D, P.lineas(), Object.values(casas.datos).map((c) => c.ll), (h, t) => { barra.firstElementChild.style.width = `${h / t * 100}%`; txt.textContent = `Descargando: ${Math.round(h / t * 100)} %. Tarda unos minutos: dejá la app abierta.`; });
     if (r.fallos > r.total * 0.02) throw new Error('fallos');
     const f = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
     prefs.set('mapaBajado', f); pintaPlan();

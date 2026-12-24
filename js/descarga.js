@@ -65,7 +65,7 @@ export async function descargaMapa(D, lineas, extra, alAvanzar) {
   }
   const cola = [...urls], total = cola.length;
   let hechas = 0, fallos = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 12 }, async () => {
     for (let u; (u = cola.pop());) {
       try { await trae(u); } catch { fallos++; }
       if (++hechas % 10 === 0 || hechas === total) alAvanzar(hechas, total);
