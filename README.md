@@ -1,31 +1,25 @@
 # Patagonia, 24 al 30 de diciembre de 2026
 
-Mapa del viaje para el móvil: Bariloche, Villa La Angostura, Ruta de los 7 Lagos, San Martín y Valle Encantado.
-App estática con MapLibre, basada en [viaje-brasil-2027](https://github.com/nico-maire/viaje-brasil-2027).
+App del viaje: https://nico-maire.github.io/viaje-patagonia-2026/
 
-**Abrir: <https://nico-maire.github.io/viaje-patagonia-2026/>**
+Es una web estática pensada para el móvil. Se instala con «Agregar a pantalla de inicio» y funciona sin señal.
 
-## Uso
+## Qué hace
 
-- Se abre en el día de hoy, con la próxima parada y el botón para navegar en Google Maps.
-- La diana sigue tu posición. Con la app abierta, una parada se marca como hecha a los dos minutos de estar en ella.
-- **Dormir**: fija la dirección de cada alojamiento. Queda en el móvil, nunca en este repositorio.
-- **Ajustes**: descarga el mapa de la ruta para usarlo sin señal.
+- **Plan**: paradas con horas calculadas. El día de hoy se recalcula con el reloj y con la ubicación.
+- **Cambiar el día**: arrastrar para reordenar, ajustar la duración, pasar a otro día, sumar o quitar. Vuelos, alojamientos y horas fijas no se corren.
+- **Comer**: sitios abiertos a esa hora, cerca, en la ruta o los mejores. También nafta y súper.
+- **Dormir**: las direcciones exactas no están en el repositorio. Se cargan con un enlace privado y quedan en cada móvil.
+- **Ajustes**: descarga del mapa, envío del plan a la familia y puntos propios.
 
-## Cambiar el plan
+## Cambiar datos
 
-Paradas, horarios y textos están en `scripts/plan.mjs`. Después de editar:
+1. Editar `scripts/plan.mjs` (paradas y días) o `scripts/comida_final.py` (sitios para comer).
+2. `npm run datos`
+3. Subir `VERSION` en `sw.js`: así se actualizan los móviles.
 
-```bash
-npm run datos   # regenera data/viaje.json
-npm start       # http://localhost:5173
-```
+`npm start` abre la app en local. `js/plan.js` es el motor de horas y `js/comida.js` el buscador.
 
-Un tramo nuevo sin trazado en `data/osrm-crudo.json` lo calcula el propio móvil la primera vez que tiene conexión.
-Al publicar cambios, subí la versión de `CACHE_APP` en `sw.js` para que los móviles los tomen.
+## Fuentes
 
-## Publicar
-
-GitHub Pages: Settings, Pages, rama `main`, carpeta raíz.
-
-Datos: OpenStreetMap (ODbL), OpenFreeMap, OpenMapTiles y OSRM. Satélite: Esri.
+Mapa de OpenFreeMap y OpenStreetMap, tiempos de OSRM, satélite de Esri, pronóstico de Open-Meteo. Puntuaciones y horarios de Google Maps, consultados el 24 de diciembre de 2026. Los horarios de feriado hay que confirmarlos por teléfono.

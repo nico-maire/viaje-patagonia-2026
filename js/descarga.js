@@ -9,9 +9,8 @@ const tesela = (lo, la, z) => {
 };
 
 /** Teselas que tocan la ruta: corredor con un margen de una a cada lado. */
-export function teselas(D, extra = [], zMax = 14) {
+export function teselas(D, lineas, extra = [], zMax = 14) {
   const set = new Set();
-  const lineas = Object.values(D.tramos).map((t) => t.g);
   const sueltos = [...D.puntos.map((p) => p.ll), ...extra].map(([la, lo]) => [[lo, la]]);
   for (let z = 0; z <= zMax; z++) {
     const paso = 180 / 2 ** z;
@@ -30,7 +29,7 @@ export function teselas(D, extra = [], zMax = 14) {
   return [...set];
 }
 
-export async function descargaMapa(D, extra, alAvanzar) {
+export async function descargaMapa(D, lineas, extra, alAvanzar) {
   const cache = await caches.open(CACHE_TESELAS);
   const trae = async (u) => {
     const hit = await cache.match(u, { ignoreVary: true });
@@ -58,7 +57,7 @@ export async function descargaMapa(D, extra, alAvanzar) {
       if (!['vector', 'raster'].includes(s.type)) continue;
       const j = s.url ? await (await trae(s.url)).json() : s;
       const z1 = Math.min(j.maxzoom ?? 14, 14);
-      for (const t of teselas(D, extra, z1)) {
+      for (const t of teselas(D, lineas, extra, z1)) {
         const [z, x, y] = t.split('/');
         if (+z >= (j.minzoom ?? 0)) urls.add(j.tiles[0].replace('{z}', z).replace('{x}', x).replace('{y}', y));
       }

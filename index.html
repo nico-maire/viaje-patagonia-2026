@@ -51,6 +51,9 @@
 
 <!-- Botones flotantes -->
 <div class="flotantes" id="flotantes">
+  <button class="icono-btn comer-ya" id="b-comer" aria-label="Dónde comer ahora" title="Dónde comer ahora">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 3c-1.6 1.4-2.3 3.4-2.3 5.5 0 1.7.8 2.9 2.3 3.2V21"/></svg>
+  </button>
   <button class="icono-btn" id="b-donde" aria-pressed="false" aria-label="Seguir mi posición" title="Seguir mi posición">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="3.2"></circle><circle cx="12" cy="12" r="8"></circle>
@@ -74,8 +77,8 @@
 
   <div class="pestanas" role="tablist" aria-label="Secciones">
     <button class="pestana" role="tab" id="t-plan"    aria-selected="true"  aria-controls="p-plan">Plan</button>
-    <button class="pestana" role="tab" id="t-casas"   aria-selected="false" aria-controls="p-casas">Dormir</button>
     <button class="pestana" role="tab" id="t-comer"   aria-selected="false" aria-controls="p-comer">Comer</button>
+    <button class="pestana" role="tab" id="t-casas"   aria-selected="false" aria-controls="p-casas">Dormir</button>
     <button class="pestana" role="tab" id="t-ajustes" aria-selected="false" aria-controls="p-ajustes">Ajustes</button>
   </div>
 
@@ -100,6 +103,16 @@
         <p class="nota" style="margin-top:10px"><b>Google Maps necesita su propia descarga.</b> En la app: tu foto, Mapas sin conexión, Seleccionar tu propio mapa. Encuadrá desde Bariloche hasta Junín de los Andes.</p>
       </div>
       <div class="bloque">
+        <h2 class="titulo">Nafta, súper y salud</h2>
+        <div class="lista" id="utiles"></div>
+        <p class="nota" style="margin-top:8px">Emergencias: <a href="tel:107">107</a> ambulancia, <a href="tel:911">911</a> policía, <a href="tel:100">100</a> bomberos.</p>
+      </div>
+      <div class="bloque">
+        <h2 class="titulo">Plan del viaje</h2>
+        <button class="boton ancho" id="b-plan-enviar">Enviar el plan y los alojamientos</button>
+        <button class="boton ancho" id="b-plan-cero" style="margin-top:8px">Volver todo al plan original</button>
+      </div>
+      <div class="bloque">
         <h2 class="titulo">Qué se ve en el mapa</h2>
         <div class="chips" id="cats"></div>
         <label class="fila" style="margin-top:10px"><span>Línea de la ruta</span><input type="checkbox" class="interruptor" id="c-ruta" checked></label>
@@ -109,8 +122,11 @@
         <div class="lista" id="mios-lista"></div>
         <button class="boton ancho" id="b-anadir-2" style="margin-top:10px">Añadir un punto</button>
       </div>
-      <p class="nota" style="margin-top:22px">Mapa: OpenFreeMap, OpenMapTiles y OpenStreetMap. Trazados: OSRM. Satélite: Esri. Precios y horarios consultados en diciembre de 2026.</p>
+      <p class="nota" style="margin-top:22px">Mapa: OpenFreeMap, OpenMapTiles y OpenStreetMap. Tiempos y trazados: OSRM. Satélite: Esri. Pronóstico: Open-Meteo. Puntuaciones y horarios: Google Maps, consultados el 24 de diciembre de 2026.</p>
     </div>
+
+    <!-- Mover una parada -->
+    <div id="p-mover" role="tabpanel" hidden></div>
 
     <!-- Alta de un punto propio o de un alojamiento -->
     <div id="p-anadir" role="tabpanel" hidden>

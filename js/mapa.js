@@ -44,6 +44,10 @@ export class Mapa {
 
   pintaCapas() {
     const m = this.mapa;
+    // El estilo oscuro trae los lagos casi negros: acá son lo que más orienta
+    if (this.base === 'mapa' && !this.sinRed && esOscuro()) for (const l of m.getStyle().layers) {
+      if (l['source-layer'] === 'water' && l.type === 'fill') m.setPaintProperty(l.id, 'fill-color', '#1f5570');
+    }
     if (!m.getSource('ruta')) {
       m.addSource('ruta', { type: 'geojson', data: vacia() });
       const ancho = (a, b) => ['interpolate', ['linear'], ['zoom'], 7, a, 14, b];
@@ -86,6 +90,7 @@ export class Mapa {
       el.classList.add('marca');
       el.classList.toggle('hecho', !!p.hecho);
       el.classList.toggle('sig', !!p.sig);
+      el.classList.toggle('sitio', !!p.sitio && !p.deldia && !p.res);
       el.classList.toggle('deldia', !!p.deldia);
       el.classList.toggle('sel', this.seleccion === p.id);
       el.style.setProperty('--col', p.propio ? css('--acento') : (this.datos.categorias[p.k]?.col || '#777'));
