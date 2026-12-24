@@ -8,7 +8,7 @@ import * as L from './enlaces.js';
 import * as P from './plan.js';
 import * as C from './comida.js';
 import * as W from './clima.js';
-import { marcas, propios, prefs, casas, itin } from './almacen.js';
+import { eliminados, marcas, propios, prefs, casas, itin } from './almacen.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -43,7 +43,7 @@ async function iniciar() {
   const red = await hayRed();
   mapa = new Mapa(D, { alPulsarPunto: (p) => abreFicha(p), alMantener: (ll) => abreAlta('propio', ll) });
   // Para depurar desde la consola del móvil.
-  window.viaje = { D, P, C, estado, mapa, casas, marcas, itin, ponPosicion };
+  window.viaje = { eliminados, D, P, C, estado, mapa, casas, marcas, itin, ponPosicion };
   await mapa.arranca(prefs.get('base') || 'mapa', !red);
   if (!red) brinda('Sin conexión: usá el plan y el buscador igual');
 
@@ -73,14 +73,35 @@ const siguiente = (filas) => filas.find((f) => !f.salida && !f.hecho) || null;
 
 /* Deshacer: se guarda el itinerario entero antes de cada cambio. */
 const pasos = [];
+const foto = () => JSON.stringify([itin.datos, eliminados.datos]);
 function cambia(fn, aviso) {
-  pasos.push(JSON.stringify(itin.datos)); if (pasos.length > 25) pasos.shift();
+  pasos.push(foto()); if (pasos.length > 25) pasos.shift();
   fn(); refresca();
   if (aviso) brinda(aviso, 'Deshacer', deshace);
 }
-function deshace() { if (!pasos.length) return; itin.todo(JSON.parse(pasos.pop())); refresca(); brinda('Cambio deshecho'); }
+function deshace() { if (!pasos.length) return; const [a, b] = JSON.parse(pasos.pop()); itin.todo(a); eliminados.todo(b); refresca(); brinda('Cambio deshecho'); }
 const editaItem = (n, uid, x) => { const d = P.lee(n), it = d.items.find((i) => i.uid === uid); Object.assign(it, x); for (const k in it) if (it[k] === null) delete it[k]; P.guarda(n, d); };
 const quitaItem = (n, uid) => { const d = P.lee(n); d.items = d.items.filter((i) => i.uid !== uid); P.guarda(n, d); marcas.quita(P.clave(n, uid)); };
+/** Saca la parada del día y la guarda en eliminadas. */
+function elimina(n, uid) {
+  const it = P.lee(n).items.find((i) => i.uid === uid);
+  cambia(() => { eliminados.pon(n, [...P.elim(n), it]); quitaItem(n, uid); }, `Eliminada: ${porId(it.id).n}`);
+}
+const olvida = (n, uid) => eliminados.pon(n, P.elim(n).filter((i) => i.uid !== uid));
+function recupera(n, uid) {
+  const it = P.elim(n).find((i) => i.uid === uid), h = P.mejorHueco(n, P.paraDia(n, it));
+  cambia(() => { olvida(n, uid); P.guarda(n, h.x); }, `${porId(it.id).n}: ${dia(n).dw} ${n} a las ${aHora(h.hora)}`);
+}
+function sube(n, uid, paso) { const x = P.corre(n, uid, paso); if (x) cambia(() => P.guarda(n, x)); return !!x; }
+const listaElim = (dias) => {
+  const xs = dias.flatMap((n) => P.elim(n).map((it) => ({ n, it })));
+  return xs.length ? `<h2 class="titulo" style="margin-top:22px">Eliminadas</h2><div class="lista elim">${xs.map(({ n, it }) => `<div class="opcional">${fila(porId(it.id), `Estaba el ${dia(n).dw.toLowerCase()} ${n}`)}<div class="elim-b"><button class="mini" data-recupera="${n}|${esc(it.uid)}">Recuperar</button><button class="mini" data-elim-mover="${n}|${esc(it.uid)}">Otro día</button></div></div>`).join('')}</div>` : '';
+};
+function enlazaElim(cont) {
+  const de = (b, k) => { const [n, uid] = b.dataset[k].split('|'); return [+n, uid]; };
+  cont.querySelectorAll('[data-recupera]').forEach((b) => { b.onclick = () => recupera(...de(b, 'recupera')); });
+  cont.querySelectorAll('[data-elim-mover]').forEach((b) => { b.onclick = () => { const [n, uid] = de(b, 'elimMover'); abreMover(P.elim(n).find((i) => i.uid === uid), null, n); }; });
+}
 function pone(destino, h, de) { if (de && de.n !== destino) quitaItem(de.n, de.item.uid); P.guarda(destino, h.x); }
 
 /* ============================ Repintado ============================ */
@@ -157,7 +178,8 @@ function pintaPlan() {
         const c = P.calcula(d.n), k = c.filas.filter((p) => p.orden).length, w = W.delDia(d.city, d.n);
         return `<button class="punto" data-dia="${d.n}"><span class="orden" style="background:${COLORES[D.dias.indexOf(d)]}">${d.n}</span>
           <span class="txt"><span class="nm">${esc(d.t)}</span><small class="mt">${esc(d.dw)} ${d.n} · ${k} paradas · ${km(c.metros)} en auto${w ? ` · ${w.max}° ${w.cielo.toLowerCase()}` : ''}</small>${c.problemas ? '<small class="aviso mal">Hay horas que no cierran</small>' : ''}</span></button>`;
-      }).join('')}</div>`;
+      }).join('')}</div>${listaElim(D.dias.map((d) => d.n))}`;
+    enlaza(cont); enlazaElim(cont);
     cont.querySelectorAll('[data-dia]').forEach((b) => { b.onclick = () => ponDia(+b.dataset.dia); });
     enlazaBajar();
     return;
@@ -168,7 +190,7 @@ function pintaPlan() {
     const w = f.p.cielo && W.aLaHora(f.c, n, f.ini);
     if (w && w.nubes >= 85) f.avisos.push({ txt: `Se espera muy nublado a esa hora (${w.nubes} %)` });
     else if (w && w.lluvia >= 50) f.avisos.push({ txt: `Lluvia probable a esa hora (${w.lluvia} %)` });
-    if (ed) return t + filaEdita(f);
+    if (ed) return t + filaEdita(f, n);
     const meta = f.salida ? 'Salida' : [f.k === 'casa' ? '' : dura(f.dur), f.fija ? `hora fija ${f.fija}` : '', f.pr].filter(Boolean).map(esc).join(' · ') || (f.aprox ? 'Ubicación aproximada' : 'Llegada');
     return `${t}<div class="fila-punto">${fila(f, meta, sig?.uid === f.uid && n === hoy() ? ' sig' : '', aHora(f.ini))}${f.salida ? '' : `<button class="check" data-hecho="${esc(f.uid)}" aria-pressed="${f.hecho}" aria-label="Marcar ${esc(f.n)} como hecho"><i>✓</i></button>`}</div>`;
   }).join('');
@@ -180,7 +202,7 @@ function pintaPlan() {
     <h2 class="cab-dia">${esc(d.dw)} ${d.n}: ${esc(d.t)}</h2>
     <p class="sub-dia">${dura(c.manejo)} de manejo, ${km(c.metros)}. ${n === 30 ? 'En el aeropuerto' : 'Al alojamiento'} a las ${aHora(c.fin)}</p>
     ${lineaClima(d)}
-    ${ed ? '<p class="nota" style="margin-bottom:10px">Arrastrá desde las líneas para cambiar el orden. Las horas se recalculan solas; los vuelos, los alojamientos y las horas fijas no se corren.</p>' : `<p class="nota" style="margin-bottom:12px">${esc(d.av)}</p>`}
+    ${ed ? '<p class="nota" style="margin-bottom:10px">Usá las flechas o arrastrá desde las líneas para cambiar el orden. Las horas se recalculan solas; los vuelos, los alojamientos y las horas fijas no se corren.</p>' : `<p class="nota" style="margin-bottom:12px">${esc(d.av)}</p>`}
     <div class="barra-ed">
       <button class="boton${ed ? ' primario' : ''}" id="e-editar">${ed ? 'Listo' : 'Cambiar el día'}</button>
       ${ed && largo ? '<button class="boton" id="e-ordenar">Menos manejo</button>' : ''}
@@ -189,9 +211,9 @@ function pintaPlan() {
     </div>
     ${ed ? `<label class="fila" style="margin-bottom:6px"><span>${n === 24 ? 'Aterrizaje' : 'Hora de salida'}</span><input type="time" class="campo hora-in" id="e-ini" value="${P.lee(n).ini.padStart(5, '0')}"></label>` : ''}
     <div class="lista plan-dia${ed ? ' editando' : ''}" id="lista-dia">${filas}</div>
-    ${sug.length ? `<h2 class="titulo" style="margin-top:22px">También podés sumar</h2><div class="lista">${sug.map(({ p, h }) => `<div class="opcional">${fila(p, `${dura(p.dur)} · ${h.extra < 2 ? 'sin desvío' : `${dura(h.extra)} más de manejo`}, a las ${aHora(h.hora)}`)}<button class="boton" data-sumar="${p.id}">Sumar</button></div>`).join('')}</div>` : ''}`;
+    ${sug.length ? `<h2 class="titulo" style="margin-top:22px">También podés sumar</h2><div class="lista">${sug.map(({ p, h }) => `<div class="opcional">${fila(p, `${dura(p.dur)} · ${h.extra < 2 ? 'sin desvío' : `${dura(h.extra)} más de manejo`}, a las ${aHora(h.hora)}`)}<button class="boton" data-sumar="${p.id}">Sumar</button></div>`).join('')}</div>` : ''}${listaElim([n])}`;
 
-  enlaza(cont); enlazaBajar();
+  enlaza(cont); enlazaBajar(); enlazaElim(cont);
   const on = (s, fn) => { const el = cont.querySelector(s); if (el) el.onclick = fn; };
   on('#e-editar', () => { estado.editando = !ed; if (!ed && !ANCHO()) ponTope('abierta'); pintaPlan(); $('#cuerpo').scrollTop = 0; if (ed) { ponTope('media'); encuadraDia(); } });
   on('#e-deshacer', deshace);
@@ -206,18 +228,20 @@ function pintaPlan() {
   cont.querySelectorAll('[data-sumar]').forEach((b) => { b.onclick = () => suma(b.dataset.sumar, n); });
   cont.querySelectorAll('[data-mas]').forEach((b) => { b.onclick = () => { const [uid, v] = b.dataset.mas.split('|'), f = c.filas.find((q) => q.uid === uid); cambia(() => editaItem(n, uid, { dur: Math.max(5, Math.min(480, f.dur + +v)) })); }; });
   cont.querySelectorAll('[data-mover]').forEach((b) => { b.onclick = () => abreMover(P.lee(n).items.find((i) => i.uid === b.dataset.mover), n); });
-  cont.querySelectorAll('[data-quitar]').forEach((b) => { b.onclick = () => cambia(() => quitaItem(n, b.dataset.quitar), 'Quitado del día'); });
+  cont.querySelectorAll('[data-quitar]').forEach((b) => { b.onclick = () => elimina(n, b.dataset.quitar); });
+  cont.querySelectorAll('[data-corre]').forEach((b) => { b.onclick = () => { const [uid, v] = b.dataset.corre.split('|'); const y = $('#cuerpo').scrollTop; sube(n, uid, +v); $('#cuerpo').scrollTop = y; }; });
   if (ed) montaArrastre($('#lista-dia'), n);
 }
 
-function filaEdita(f) {
+function filaEdita(f, n) {
   const quieto = P.anclado(f);
   return `<div class="ed${quieto ? ' quieto' : ''}" data-uid="${esc(f.uid)}">
     ${quieto ? '<span class="agarre" aria-hidden="true"></span>' : `<button class="agarre" aria-label="Mover ${esc(f.n)}. Usá las flechas arriba y abajo"><i></i></button>`}
     <div class="ed-c"><b>${aHora(f.ini)}</b> <span class="nm">${esc(f.n)}</span>${avisos(f)}
     ${quieto ? `<small class="mt">${f.fija ? `Hora fija ${f.fija}` : f.k === 'casa' ? 'Alojamiento' : 'Vuelo'}</small>` : `<div class="ed-b">
       <span class="paso"><button data-mas="${esc(f.uid)}|-15" aria-label="15 minutos menos">−</button><span>${dura(f.dur)}</span><button data-mas="${esc(f.uid)}|15" aria-label="15 minutos más">+</button></span>
-      <button class="mini" data-mover="${esc(f.uid)}">Otro día</button><button class="mini" data-quitar="${esc(f.uid)}">Quitar</button></div>`}</div></div>`;
+      <button class="mini" data-mover="${esc(f.uid)}">Otro día</button><button class="mini" data-quitar="${esc(f.uid)}">Eliminar</button></div>`}</div>
+    ${quieto ? '' : `<div class="flechas">${[[-1, 'Subir', '<path d="m6 15 6-6 6 6"/>'], [1, 'Bajar', '<path d="m6 9 6 6 6-6"/>']].map(([v, t, d]) => `<button data-corre="${esc(f.uid)}|${v}" aria-label="${t} ${esc(f.n)}"${P.corre(n, f.uid, v) ? '' : ' disabled'}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`).join('')}</div>`}</div>`;
 }
 
 /** Arrastrar filas con el dedo, o moverlas con las flechas del teclado. */
@@ -293,10 +317,10 @@ function suma(id, n, hora = null) {
 }
 
 /** Muestra qué pasa si la parada va en cada día. */
-function abreMover(item, de) {
-  const p = porId(item.id), nuevo = de === null, it = nuevo ? P.itemNuevo(item.id) : item;
+function abreMover(item, de, borrada = null) {
+  const p = porId(item.id), nuevo = de === null, it = nuevo && borrada === null ? P.itemNuevo(item.id) : item;
   const limpio = { ...it }; delete limpio.tope;
-  const ops = D.dias.filter((d) => d.n !== de && (hoy() === null || d.n >= hoy())).map((d) => ({ d, h: P.mejorHueco(d.n, limpio) })).filter((o) => o.h);
+  const ops = D.dias.filter((d) => d.n !== de && (hoy() === null || d.n >= hoy())).map((d) => ({ d, h: P.mejorHueco(d.n, P.paraDia(d.n, limpio)) })).filter((o) => o.h);
   // Todo lo que esté a más de una hora de desvío va plegado al final
   ops.sort((a, b) => (a.h.extra > 75) - (b.h.extra > 75) || a.d.n - b.d.n);
   $('#p-mover').innerHTML = `<div class="ficha-cab"><h3>${nuevo ? 'Sumar' : 'Mover'}: ${esc(p.n)}</h3>${CERRAR('m-cerrar', 'Cancelar')}</div>
@@ -309,7 +333,7 @@ function abreMover(item, de) {
   $('#m-cerrar').onclick = () => verVista('plan');
   $$('#p-mover [data-a]').forEach((b) => { b.onclick = () => {
     const a = +b.dataset.a, h = ops.find((o) => o.d.n === a).h;
-    cambia(() => pone(a, h, nuevo ? null : { n: de, item }), `${p.n}: ${dia(a).dw} ${a} a las ${aHora(h.hora)}`);
+    cambia(() => { if (borrada !== null) olvida(borrada, item.uid); pone(a, h, nuevo ? null : { n: de, item }); }, `${p.n}: ${dia(a).dw} ${a} a las ${aHora(h.hora)}`);
     ponDia(a, true);
   }; });
   verVista('mover'); if (!ANCHO()) ponTope('abierta');
@@ -388,7 +412,7 @@ const deB64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/
 function enviaViaje() {
   const u = new URL(location.href.split(/[?#]/)[0]);
   // En el fragmento: así no llega a ningún servidor
-  u.hash = 'viaje=' + aB64(JSON.stringify({ casas: casas.datos, itin: itin.datos, propios: propios.lista }));
+  u.hash = 'viaje=' + aB64(JSON.stringify({ casas: casas.datos, itin: itin.datos, eliminados: eliminados.datos, propios: propios.lista }));
   manda('Viaje a Patagonia', u.toString());
 }
 function leePrivadoDeURL() {
@@ -404,7 +428,11 @@ function leePrivadoDeURL() {
     let cambios = 0;
     for (const [n, d] of Object.entries(x.itin || {})) {
       const items = (d.items || []).filter((i) => porId(i.id) && /^[\w~-]+$/.test(i.uid));
-      if (dia(+n) && items.length > 1 && /^\d\d?:\d\d$/.test(d.ini)) { if (!cambios++) pasos.push(JSON.stringify(itin.datos)); itin.pon(n, { ini: d.ini, items: items.map((i) => ({ id: i.id, uid: i.uid, ...(Number.isFinite(i.dur) ? { dur: i.dur } : {}), ...(/^\d\d?:\d\d$/.test(i.fija) ? { fija: i.fija } : {}), ...(/^\d\d?:\d\d$/.test(i.tope) ? { tope: i.tope } : {}) })) }); }
+      if (dia(+n) && items.length > 1 && /^\d\d?:\d\d$/.test(d.ini)) { if (!cambios++) pasos.push(foto()); itin.pon(n, { ini: d.ini, items: items.map((i) => ({ id: i.id, uid: i.uid, ...(Number.isFinite(i.dur) ? { dur: i.dur } : {}), ...(/^\d\d?:\d\d$/.test(i.fija) ? { fija: i.fija } : {}), ...(/^\d\d?:\d\d$/.test(i.tope) ? { tope: i.tope } : {}) })) }); }
+    }
+    for (const [n, l] of Object.entries(x.eliminados || {})) if (dia(+n) && Array.isArray(l)) {
+      if (!cambios++) pasos.push(foto());
+      eliminados.pon(n, l.filter((i) => porId(i.id) && /^[\w~-]+$/.test(i.uid)).map((i) => ({ id: i.id, uid: i.uid, ...(Number.isFinite(i.dur) ? { dur: i.dur } : {}), ...(/^\d\d?:\d\d$/.test(i.fija) ? { fija: i.fija } : {}) })));
     }
     setTimeout(() => (cambios ? brinda('Viaje cargado, con los cambios de plan', 'Deshacer', deshace) : brinda(`${k} alojamientos cargados`)), 1200);
   } catch { setTimeout(() => brinda('El enlace está incompleto'), 1200); }
@@ -572,7 +600,9 @@ function abreFicha(p, uid) {
         : `<a class="boton" href="${esc(L.ficha(p))}" target="_blank" rel="noopener">Fotos y reseñas</a>`}
       ${p.tel ? `<a class="boton" href="tel:${p.tel.replace(/[^+\d]/g, '')}">Llamar</a>` : p.k === 'casa' ? '' : '<button class="boton" id="f-compartir">Compartir</button>'}
       ${f && !f.salida ? `<button class="boton${fijo ? ' ancho2' : ''}" id="f-hecho" aria-pressed="${f.hecho}">${f.hecho ? '✓ Hecho' : 'Marcar hecho'}</button>` : ''}
-      ${f && !fijo ? '<button class="boton" id="f-mover">Pasar a otro día</button>' : suelto ? '<button class="boton ancho2" id="f-sumar">Sumar al plan</button>' : ''}
+      ${f && !fijo ? `<button class="boton" id="f-mover">Pasar a otro día</button>
+        <button class="boton" id="f-sube"${P.corre(n, f.uid, -1) ? '' : ' disabled'}>Subir en el orden</button><button class="boton" id="f-baja"${P.corre(n, f.uid, 1) ? '' : ' disabled'}>Bajar en el orden</button>
+        <button class="boton ancho2" id="f-elim">Eliminar del día</button>` : suelto ? '<button class="boton ancho2" id="f-sumar">Sumar al plan</button>' : ''}
     </div>
     ${f ? avisos(f) : ''}
     ${p.note ? `<p class="desc">${esc(p.note)}</p>` : ''}
@@ -591,9 +621,12 @@ function abreFicha(p, uid) {
   on('#f-compartir', () => { const u = new URL(location.href.split(/[?#]/)[0]); u.search = p.propio ? `?ll=${p.ll}&n=${encodeURIComponent(p.n)}` : `?p=${p.id}`; manda(p.n, u.toString()); });
   on('#f-hecho', () => { marca(n, f.uid); re(); });
   on('#f-mover', () => abreMover(P.lee(n).items.find((i) => i.uid === f.uid), n));
+  on('#f-sube', () => { sube(n, f.uid, -1); re(); });
+  on('#f-baja', () => { sube(n, f.uid, 1); re(); });
+  on('#f-elim', () => { elimina(n, f.uid); mapa?.marca(null); verVista('plan'); });
   on('#f-sumar', () => abreMover({ id: p.id }, null));
   on('#f-libre', () => { cambia(() => editaItem(n, f.uid, { fija: null }), 'La hora ya no está fija'); re(); });
-  on('#f-borrar', () => { cambia(() => { for (const d of D.dias) for (const i of P.lee(d.n).items) if (i.id === p.id) quitaItem(d.n, i.uid); }); pasos.length = 0; propios.borra(p.id); verVista('plan'); refresca(); brinda('Punto borrado'); });
+  on('#f-borrar', () => { cambia(() => { for (const d of D.dias) for (const i of P.lee(d.n).items) if (i.id === p.id) quitaItem(d.n, i.uid); for (const d of D.dias) if (P.elim(d.n).some((i) => i.id === p.id)) eliminados.pon(d.n, P.elim(d.n).filter((i) => i.id !== p.id)); }); pasos.length = 0; propios.borra(p.id); verVista('plan'); refresca(); brinda('Punto borrado'); });
   $$('#p-ficha [data-d]').forEach((b) => { b.onclick = () => { cambia(() => editaItem(n, f.uid, { dur: Math.max(5, Math.min(480, f.dur + +b.dataset.d)) })); re(); }; });
   const h = $('#f-hora'); if (h) h.onchange = () => { cambia(() => editaItem(n, f.uid, { fija: h.value ? aHora(P.aMin(h.value)) : null }), h.value ? `Hora fija: ${aHora(P.aMin(h.value))}` : 'La hora ya no está fija'); re(); };
 
@@ -647,7 +680,7 @@ function montaBotones() {
   };
   $('#b-comer').onclick = abreComer;
   $('#b-plan-enviar').onclick = enviaViaje;
-  $('#b-plan-cero').onclick = () => cambia(() => itin.todo({}), 'Todo volvió al plan original');
+  $('#b-plan-cero').onclick = () => cambia(() => { itin.todo({}); eliminados.todo({}); }, 'Todo volvió al plan original');
   $('#b-anadir').onclick = () => abreAlta('propio');
   $('#b-anadir-2').onclick = () => abreAlta('propio');
   $('#d-bajar').onclick = baja;

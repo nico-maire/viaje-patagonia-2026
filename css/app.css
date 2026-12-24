@@ -531,3 +531,11 @@ h2.titulo {
 .brindis.ver { transform: translateY(-6px); }
 @media (min-width: 900px) { .brindis { left: 440px; } }
 .editando, .superior, .tira, .pestanas, .destinos { user-select: none; -webkit-user-select: none; }
+.flechas { flex: 0 0 44px; display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+.flechas button { width: 44px; height: 40px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--linea); background: var(--sup-2); color: var(--acento); }
+.flechas button:disabled { opacity: .3; }
+.ed-b .mini { padding: 0 10px; }
+.elim .nm { color: var(--tinta-2); }
+.elim .orden { opacity: .55; }
+.elim-b { display: flex; flex-direction: column; gap: 5px; flex: 0 0 auto; padding: 6px 0; }
+.elim-b .mini { justify-content: center; }

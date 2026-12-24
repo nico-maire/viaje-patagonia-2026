@@ -1,7 +1,7 @@
 // Motor del itinerario: tiempos entre puntos, cálculo de horas, mover y ordenar.
 // Funciona sin conexión: los tiempos entre los 170 puntos vienen en data/rutas.json.
 import { distancia } from './geo.js';
-import { casas, itin, marcas, propios, trazados } from './almacen.js';
+import { casas, eliminados, itin, marcas, propios, trazados } from './almacen.js';
 
 let D, R, comida, indice;
 export const aMin = (h) => { const [a, b] = h.split(':'); return +a * 60 + +b; };
@@ -105,9 +105,9 @@ const original = (n) => {
   return { ini: d.ini, items: d.r.map(([id, x = {}]) => { vistos[id] = (vistos[id] || 0) + 1; return { id, uid: vistos[id] > 1 ? `${id}~${vistos[id]}` : id, ...x }; }) };
 };
 export const lee = (n) => { const x = itin.datos[n] || original(n); return { ini: x.ini, items: x.items.map((i) => ({ ...i })) }; };
-export const cambiado = (n) => !!itin.datos[n];
+export const cambiado = (n) => !!itin.datos[n] || !!eliminados.datos[n];
 export const guarda = (n, x) => itin.pon(n, x);
-export const restaura = (n) => itin.quita(n);
+export const restaura = (n) => { itin.quita(n); eliminados.quita(n); };
 export const clave = (n, uid) => `${n}/${uid}`;
 /** Lo que no se mueve de día: vuelos y alojamientos. */
 export const anclado = (it) => { const p = porId(it.id); return p.k === 'casa' || p.k === 'vuelo'; };
@@ -193,11 +193,22 @@ export function mejorHueco(n, item, hora = null) {
   return { n, ...mejor, extra: mejor.c.manejo - antes.manejo, hora: f.ini, aviso: f.avisos.find((a) => a.mal)?.txt || (nuevos > 0 ? 'No entra: antes habría que quitar otra parada' : ''), cabe: nuevos <= 0, tras: mejor.x.items[mejor.i - 1].id };
 }
 const nuevoUid = (id) => { let u = id, k = 2; const hay = new Set(D.dias.flatMap((d) => lee(d.n).items.map((i) => i.uid))); while (hay.has(u)) u = `${id}~${k++}`; return u; };
+/** Paradas eliminadas de un día. */
+export const elim = (n) => (eliminados.datos[n] || (D.dias.find((d) => d.n === n).elim || []).map(([id, x = {}]) => ({ id, uid: id, ...x }))).filter((i) => porId(i.id));
+/** La misma parada, con un identificador libre en el día de destino. */
+export const paraDia = (n, item) => (lee(n).items.some((i) => i.uid === item.uid) ? { ...item, uid: nuevoUid(item.id) } : item);
+/** Cambia de lugar una parada: paso -1 sube, 1 baja. null si no se puede. */
+export function corre(n, uid, paso) {
+  const x = lee(n), i = x.items.findIndex((q) => q.uid === uid), j = i + paso, tope = anclado(x.items.at(-1)) ? x.items.length - 2 : x.items.length - 1;
+  if (i < 1 || anclado(x.items[i]) || j < 1 || j > tope) return null;
+  x.items.splice(j, 0, x.items.splice(i, 1)[0]);
+  return x;
+}
 export const itemNuevo = (id, x = {}) => ({ id, uid: nuevoUid(id), ...x });
 
 /** Puntos sin día que quedan cerca del recorrido de n. */
 export function sugerencias(n, max = 5) {
-  const usados = new Set(D.dias.flatMap((d) => lee(d.n).items.map((i) => i.id)));
+  const usados = new Set(D.dias.flatMap((d) => [...lee(d.n).items, ...elim(d.n)].map((i) => i.id)));
   return D.puntos.filter((p) => !usados.has(p.id) && ['mirador', 'lago', 'paseo', 'comer'].includes(p.k))
     .map((p) => ({ p, h: mejorHueco(n, { id: p.id, uid: p.id }) })).filter(({ h }) => h && h.cabe && h.extra <= 90 && h.c.fin <= 1320)
     .sort((a, b) => a.h.extra - b.h.extra).slice(0, max);

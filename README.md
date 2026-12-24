@@ -7,7 +7,7 @@ Es una web estática pensada para el móvil. Se instala con «Agregar a pantalla
 ## Qué hace
 
 - **Plan**: paradas con horas calculadas. El día de hoy se recalcula con el reloj y con la ubicación.
-- **Cambiar el día**: arrastrar para reordenar, ajustar la duración, pasar a otro día, sumar o quitar. Vuelos, alojamientos y horas fijas no se corren.
+- **Cambiar el día**: arrastrar para reordenar, ajustar la duración, subir y bajar con flechas, pasar a otro día, sumar o eliminar. Lo eliminado se puede recuperar. Vuelos, alojamientos y horas fijas no se corren.
 - **Comer**: sitios abiertos a esa hora, cerca, en la ruta o los mejores. También nafta y súper.
 - **Dormir**: las direcciones exactas no están en el repositorio. Se cargan con un enlace privado y quedan en cada móvil.
 - **Ajustes**: descarga del mapa, envío del plan a la familia y puntos propios.

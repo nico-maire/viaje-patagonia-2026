@@ -1,6 +1,6 @@
 /* La app y los datos se guardan al instalar: abre y funciona sin señal.
    Al publicar cambios hay que subir VERSION; los móviles se actualizan solos al abrir con conexión. */
-const VERSION = '2.0.1';
+const VERSION = '2.1.0';
 const CACHE_APP = `patagonia-app-${VERSION}`;
 const CACHE_TESELAS = 'patagonia-teselas-v1'; // la misma que js/descarga.js
 const TOPE_TESELAS = 6000;

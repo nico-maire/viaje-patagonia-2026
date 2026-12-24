@@ -14,6 +14,7 @@ export const casas = mapa('casas');         // { id: { ll, n, dir, nota } }: pri
 for (const [k, v] of Object.entries(casas.datos)) if (Array.isArray(v)) casas.datos[k] = { ll: v }; // formato de la versión 1
 export const marcas = mapa('marcas');       // { "26/centrovla": { t, auto } }
 export const itin = mapa('itin');           // { 26: { ini, items: [...] } }: solo los días cambiados
+export const eliminados = mapa('eliminados'); // { 30: [{ id, uid, dur }] }: paradas quitadas, para recuperarlas
 export const trazados = mapa('trazados2');  // carreteras pedidas desde el móvil
 export const cache = mapa('cache');         // pronóstico
 export const prefs = {

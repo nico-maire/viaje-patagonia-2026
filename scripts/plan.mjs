@@ -129,13 +129,13 @@ export const puntos = [
   P('hospital','Hospital Zonal Bariloche','bari','coche',[-41.1365974,-71.2998359],30,{g:'ChIJefpjt297GpYRAPx81GcXPWg',tel:'+54 294 442-6100',s:SIEMPRE('0:00','24:00'),ab:'24 horas',note:'Guardia las 24 horas.'}),
 ];
 
-// r: paradas en orden. fija = hora que no se mueve. tope = hora máxima de llegada.
+// r: paradas en orden. elim: quitadas, se pueden recuperar desde la app. fija = hora que no se mueve. tope = hora máxima de llegada.
 export const dias = [
   { n: 24, dw: 'Jue', city: 'bari', t: 'Llegada y Nochebuena', ini: '17:30', casa: 'casa-bari1',
     av: 'Vuelo JA3057: sale de Ezeiza (no de Aeroparque) a las 15:09. Los supermercados de Bariloche cierran hoy a las 16, antes de que aterricen: lleven algo de comer o reserven la cena.',
     r: [['brc',{fija:'17:30',dur:45}],['casa-bari1',{dur:60}],['centro',{dur:60}],['casa-bari1']] },
   { n: 25, dw: 'Vie', city: 'bari', t: 'Circuito Chico', ini: '10:00', casa: 'casa-bari1',
-    av: 'Navidad: los supermercados no abren y varios restaurantes tampoco. Si está muy nublado, pasá el Campanario al 30 a la mañana, en lugar del centro.',
+    av: 'Navidad: los supermercados no abren y varios restaurantes tampoco. Si está muy nublado, pasá el Campanario al 30 a la mañana, en lugar del lago Gutiérrez.',
     r: [['casa-bari1'],['campanario'],['panoramico'],['patagonia'],['coloniasuiza'],['bahialopez'],['llaollao'],['casa-bari1']] },
   { n: 26, dw: 'Sáb', city: 'vla', t: 'Villa La Angostura y arrayanes', ini: '9:45', casa: 'casa-vla',
     av: 'Hay que dejar Bariloche antes de las 10. El picnic de mañana se compra hoy: el autoservicio cierra a las 13.',
@@ -149,7 +149,8 @@ export const dias = [
   { n: 29, dw: 'Mar', city: 'valle', t: 'Junín y Valle Encantado', ini: '9:45', casa: 'casa-bari2',
     av: 'El día más largo de ruta. Entre Junín y Bariloche casi no hay servicios: almorzar y cargar nafta antes.',
     r: [['casa-sma'],['nafta-sma'],['junin',{dur:120}],['confluencia'],['dedo'],['anfiteatro'],['casa-bari2']] },
-  { n: 30, dw: 'Mié', city: 'bari', t: 'Última mañana y vuelo', ini: '9:45', casa: null,
+  { n: 30, dw: 'Mié', city: 'bari', t: 'Lago Gutiérrez y vuelo', ini: '9:15', casa: null,
     av: 'Vuelo AR1683 a las 14:30, llega a Aeroparque (no a Ezeiza) a las 16:35. El auto tiene que estar devuelto antes de las 12:45.',
-    r: [['casa-bari2'],['centro',{dur:45}],['rapanui'],['nafta-bari'],['brc',{tope:'12:45',dur:105}]] },
+    r: [['casa-bari2'],['duendes'],['gutierrez'],['nafta-bari'],['brc',{tope:'12:45',dur:105}]],
+    elim: [['centro',{dur:45}],['rapanui']] },
 ];
